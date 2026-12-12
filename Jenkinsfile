@@ -1,7 +1,7 @@
 pipeline {
     agent any
     environment {
-        DOCKER_IMAGE = "https://github.com/MrZayidKhan/Sonar_Jenkins_practice"
+        DOCKER_IMAGE = "zayidkhan/jenkins-dockerhub-practice"
         IMAGE_TAG = "build-${BUILD_NUMBER}"
     }
     stages {
