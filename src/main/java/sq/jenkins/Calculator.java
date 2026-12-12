@@ -2,7 +2,7 @@ package sq.jenkins;
 
 public class Calculator {
 
-    private int unusedVariable = 42; // Triggers Code Smell: Remove this unused private field
+    private int unusedVariable = 42; // Kept from Exp 9
 
     public int add(int a, int b) {
         return a + b;
@@ -23,7 +23,6 @@ public class Calculator {
         return a / b;
     }
 
-    // Manual's exact example: triggers unreachable duplicate condition
     public boolean isPositive(int number) {
         if (number > 0) {
             return true;
@@ -34,5 +33,15 @@ public class Calculator {
         } else {
             return false;
         }
+    }
+
+    // Required entry point for `java -jar app.jar` inside Docker
+    public static void main(String[] args) {
+        Calculator calc = new Calculator();
+        System.out.println("Calculator App Running inside Docker!");
+        System.out.println("10 + 5 = " + calc.add(10, 5));
+        System.out.println("10 - 5 = " + calc.subtract(10, 5));
+        System.out.println("10 * 5 = " + calc.multiply(10, 5));
+        System.out.println("10 / 5 = " + calc.divide(10, 5));
     }
 }
