@@ -1,62 +1,57 @@
 pipeline {
     agent any
-
-    triggers {
-        githubPush()
+    environment {
+        DOCKER_IMAGE = "https://github.com/MrZayidKhan/Sonar_Jenkins_practice"
+        IMAGE_TAG = "build-${BUILD_NUMBER}"
     }
-
-    tools {
-        jdk 'JDK25'
-        maven 'Maven3'
-    }
-
     stages {
         stage('Checkout') {
             steps {
-                git branch: 'main',
-                    url: 'https://github.com/MrZayidKhan/Sonar_Jenkins_practice.git'
+                checkout scm
             }
         }
-
-        stage('Build') {
+        stage('Application Build') {
             steps {
-                bat 'mvn clean compile'
+                echo 'Building Java application...'
+                bat 'mvn clean package'
             }
         }
-
-        stage('Unit Tests') {
+        stage('Docker Image Build') {
             steps {
-                bat 'mvn test'
+                echo 'Building Docker image...'
+                bat 'docker build -t %DOCKER_IMAGE%:%IMAGE_TAG% .'
             }
         }
-
-        stage('SonarQube Analysis') {
+        stage('Docker Image Tagging') {
             steps {
-                withSonarQubeEnv('SonarQube-Local') {
-                    bat 'mvn sonar:sonar -Dsonar.projectKey=jenkins-sonar -Dsonar.projectName=jenkins-sonar'
+                bat 'docker tag %DOCKER_IMAGE%:%IMAGE_TAG% %DOCKER_IMAGE%:latest'
+            }
+        }
+        stage('Push to Docker Hub') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-creds',
+                        usernameVariable: 'DOCKER_USERNAME',
+                        passwordVariable: 'DOCKER_PASSWORD'
+                    )
+                ]) {
+                    bat '''
+                        echo %DOCKER_PASSWORD%| docker login -u %DOCKER_USERNAME% --password-stdin
+                        docker push %DOCKER_IMAGE%:%IMAGE_TAG%
+                        docker push %DOCKER_IMAGE%:latest
+                        docker logout
+                    '''
                 }
             }
         }
-
-        stage('Package') {
-            steps {
-                bat 'mvn package -DskipTests'
-            }
-        }
     }
-
     post {
         success {
-            echo 'CI pipeline and SonarQube analysis completed successfully.'
+            echo 'Docker image successfully pushed to Docker Hub!'
         }
         failure {
-            echo 'CI pipeline failed. Check Console Output.'
-        }
-        always {
-            junit testResults: 'target/surefire-reports/*.xml',
-                  allowEmptyResults: true
-            archiveArtifacts artifacts: 'target/*.jar',
-                             allowEmptyArchive: true
+            echo 'Pipeline failed. Check the Jenkins console output.'
         }
     }
 }
