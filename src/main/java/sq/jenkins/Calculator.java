@@ -1,11 +1,13 @@
 package sq.jenkins;
 
 public class Calculator {
-	
-	int n=9000;
+
+    private int unusedVariable = 42; // Triggers Code Smell: Remove this unused private field
+
     public int add(int a, int b) {
         return a + b;
     }
+
     public int subtract(int a, int b) {
         return a - b;
     }
@@ -19,5 +21,18 @@ public class Calculator {
             throw new IllegalArgumentException("Division by zero is not allowed.");
         }
         return a / b;
+    }
+
+    // Manual's exact example: triggers unreachable duplicate condition
+    public boolean isPositive(int number) {
+        if (number > 0) {
+            return true;
+        } else if (number < 0) {
+            return false;
+        } else if (number > 0) {
+            return true;
+        } else {
+            return false;
+        }
     }
 }
