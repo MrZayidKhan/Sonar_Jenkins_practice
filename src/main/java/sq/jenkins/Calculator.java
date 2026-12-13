@@ -34,6 +34,17 @@ public class Calculator {
             return false;
         }
     }
+    public boolean isPositive1(int number) {
+        if (number > 0) {
+            return true;
+        } else if (number < 0) {
+            return false;
+        } else if (number > 0) {
+            return true;
+        } else {
+            return false;
+        }
+    }
 
     // Required entry point for `java -jar app.jar` inside Docker
     public static void main(String[] args) {
