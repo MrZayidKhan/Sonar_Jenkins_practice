@@ -1,57 +1,62 @@
 pipeline {
     agent any
-    environment {
-        DOCKER_IMAGE = "zayidkhan/jenkins-dockerhub-practice"
-        IMAGE_TAG = "build-${BUILD_NUMBER}"
+
+    triggers {
+        githubPush()
     }
+
+    tools {
+        jdk 'JDK25'
+        maven 'Maven3'
+    }
+
     stages {
         stage('Checkout') {
             steps {
                 checkout scm
             }
         }
-        stage('Application Build') {
+        stage('Build') {
             steps {
-                echo 'Building Java application...'
-                bat 'mvn clean package'
+                bat 'mvn clean compile'
             }
         }
-        stage('Docker Image Build') {
+        stage('Unit Tests') {
             steps {
-                echo 'Building Docker image...'
-                bat 'docker build -t %DOCKER_IMAGE%:%IMAGE_TAG% .'
+                bat 'mvn test'
             }
         }
-        stage('Docker Image Tagging') {
+        stage('SonarQube Analysis') {
             steps {
-                bat 'docker tag %DOCKER_IMAGE%:%IMAGE_TAG% %DOCKER_IMAGE%:latest'
-            }
-        }
-        stage('Push to Docker Hub') {
-            steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'dockerhub-creds',
-                        usernameVariable: 'DOCKER_USERNAME',
-                        passwordVariable: 'DOCKER_PASSWORD'
-                    )
-                ]) {
-                    bat '''
-                        echo %DOCKER_PASSWORD%| docker login -u %DOCKER_USERNAME% --password-stdin
-                        docker push %DOCKER_IMAGE%:%IMAGE_TAG%
-                        docker push %DOCKER_IMAGE%:latest
-                        docker logout
-                    '''
+                withSonarQubeEnv('SonarQube-Local') {
+                    bat 'mvn sonar:sonar'
                 }
             }
         }
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+        stage('Package') {
+            steps {
+                bat 'mvn package'
+            }
+        }
     }
+
     post {
         success {
-            echo 'Docker image successfully pushed to Docker Hub!'
+            echo 'CI pipeline completed and SonarQube Quality Gate passed.'
         }
         failure {
-            echo 'Pipeline failed. Check the Jenkins console output.'
+            echo 'CI pipeline failed or Quality Gate did not pass.'
+        }
+        always {
+            junit testResults: 'target/surefire-reports/*.xml', allowEmptyResults: true
+            archiveArtifacts artifacts: 'target/*.jar', allowEmptyArchive: true
         }
     }
 }
